@@ -1,0 +1,59 @@
+package com.example.medimate.data.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Delete;
+import androidx.room.Insert;
+import androidx.room.Query;
+import androidx.room.Update;
+import com.example.medimate.data.entities.MedicineEntity;
+import java.util.List;
+
+@Dao
+public interface MedicineDao {
+
+    @Insert
+    long insert(MedicineEntity medicine);
+
+    @Update
+    void update(MedicineEntity medicine);
+
+    @Delete
+    void delete(MedicineEntity medicine);
+
+    @Query("SELECT * FROM medicines WHERE id = :medicineId")
+    LiveData<MedicineEntity> getMedicineById(int medicineId);
+
+    @Query("SELECT * FROM medicines WHERE id = :medicineId")
+    MedicineEntity getMedicineByIdSync(int medicineId);
+
+    @Query("SELECT * FROM medicines WHERE isActive = 1 ORDER BY name ASC")
+    LiveData<List<MedicineEntity>> getAllActiveMedicines();
+
+    @Query("SELECT * FROM medicines WHERE isActive = 1 ORDER BY name ASC")
+    List<MedicineEntity> getAllActiveMedicinesSync();
+
+    @Query("SELECT * FROM medicines ORDER BY name ASC")
+    LiveData<List<MedicineEntity>> getAllMedicines();
+
+    @Query("SELECT * FROM medicines WHERE currentStock <= lowStockThreshold AND isActive = 1")
+    LiveData<List<MedicineEntity>> getLowStockMedicines();
+
+    @Query("SELECT * FROM medicines WHERE currentStock <= lowStockThreshold AND isActive = 1")
+    List<MedicineEntity> getLowStockMedicinesSync();
+
+    @Query("UPDATE medicines SET currentStock = currentStock - 1 WHERE id = :medicineId")
+    void decrementStock(int medicineId);
+
+    @Query("UPDATE medicines SET currentStock = :newStock WHERE id = :medicineId")
+    void updateStock(int medicineId, int newStock);
+
+    @Query("UPDATE medicines SET isActive = 0 WHERE id = :medicineId")
+    void deactivateMedicine(int medicineId);
+
+    @Query("SELECT COUNT(*) FROM medicines WHERE isActive = 1")
+    LiveData<Integer> getActiveMedicineCount();
+
+    @Query("DELETE FROM medicines")
+    void deleteAll();
+}

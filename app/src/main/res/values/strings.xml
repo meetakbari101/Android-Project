@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Medi Mate</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_pharmacy">Pharmacy</string>
+    <string name="nav_prescriptions">Prescriptions</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Home Screen -->
+    <string name="daily_adherence">Daily Adherence</string>
+    <string name="todays_medicines">Today\'s Medicines</string>
+    <string name="add_medicine">Add Medicine</string>
+    <string name="no_medicines">No medicines scheduled</string>
+    <string name="tap_to_add">Tap + to add your first medicine</string>
+
+    <!-- Add Medicine -->
+    <string name="medicine_name">Medicine Name</string>
+    <string name="dosage">Dosage</string>
+    <string name="unit">Unit</string>
+    <string name="category">Category</string>
+    <string name="times">Times</string>
+    <string name="add_time">Add Time</string>
+    <string name="notes">Notes (e.g., Take after food)</string>
+    <string name="current_stock">Current Stock</string>
+    <string name="low_stock_threshold">Low Stock Alert At</string>
+    <string name="save">Save</string>
+
+    <!-- Medicine Actions -->
+    <string name="mark_taken">Mark Taken</string>
+    <string name="skip">Skip</string>
+    <string name="done">Done</string>
+    <string name="snooze">Snooze 10min</string>
+
+    <!-- Notifications -->
+    <string name="time_to_take">Time to take %s</string>
+    <string name="low_stock_alert">Low Stock Alert</string>
+    <string name="medicine_low_stock">%s is running low (%d remaining)</string>
+
+    <!-- Profile -->
+    <string name="user_name">Name</string>
+    <string name="blood_group">Blood Group</string>
+    <string name="allergies">Allergies</string>
+    <string name="emergency_contact">Emergency Contact</string>
+    <string name="emergency_contact_name">Emergency Contact Name</string>
+    <string name="sos">SOS</string>
+    <string name="long_press_sos">Long press to call emergency contact</string>
+
+    <!-- Pharmacy Map -->
+    <string name="nearby_pharmacies">Nearby Pharmacies</string>
+    <string name="searching">Searching for pharmacies…</string>
+
+    <!-- Prescription Vault -->
+    <string name="prescription_vault">Prescription Vault</string>
+    <string name="add_prescription">Add Prescription</string>
+    <string name="take_photo">Take Photo</string>
+    <string name="choose_from_gallery">Choose from Gallery</string>
+    <string name="nav_add_medicine">Add Medicine</string>
+
+    <!-- Permissions -->
+    <string name="permission_location">Location permission is needed to find nearby pharmacies</string>
+    <string name="permission_camera">Camera permission is needed to take photos</string>
+    <string name="permission_call">Phone permission is needed for emergency calls</string>
+
+    <string name="google_maps_key">YOUR_ACTUAL_GOOGLE_MAPS_API_KEY_HERE</string>
+</resources>
