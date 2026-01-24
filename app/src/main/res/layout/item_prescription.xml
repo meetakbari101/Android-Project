@@ -8,11 +8,34 @@
     app:cardCornerRadius="12dp"
     app:cardElevation="4dp">
 
-    <ImageView
-        android:id="@+id/ivPrescription"
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="centerCrop"
-        android:contentDescription="Prescription" />
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/ivPrescription"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:scaleType="centerCrop"
+            android:contentDescription="Prescription"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageButton
+            android:id="@+id/btnDelete"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_margin="8dp"
+            android:background="@drawable/circle_background"
+            android:src="@android:drawable/ic_menu_delete"
+            android:padding="8dp"
+            app:tint="#F44336"
+            android:contentDescription="Delete Prescription"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </com.google.android.material.card.MaterialCardView>

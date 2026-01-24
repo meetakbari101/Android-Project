@@ -5,9 +5,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Toast;
-import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -15,16 +16,19 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.medimate.R;
 import com.example.medimate.data.entities.HistoryEntity;
+import com.example.medimate.data.entities.MedicineEntity;
 import com.example.medimate.databinding.ActivityMainBinding;
 import com.example.medimate.ui.adapters.DatePickerAdapter;
 import com.example.medimate.ui.adapters.MedicineAdapter;
 import com.example.medimate.viewmodel.MedicineViewModel;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements MedicineAdapter.OnMedicineActionListener {
 
     private static final int CALL_PERMISSION_CODE = 123;
     private ActivityMainBinding binding;
@@ -33,6 +37,10 @@ public class MainActivity extends AppCompatActivity {
     private DatePickerAdapter datePickerAdapter;
     private long selectedDate;
     private String emergencyNumber = "";
+    private boolean isProcessingAction = false;
+
+    private List<MedicineEntity> allMedicinesList = new ArrayList<>();
+    private List<HistoryEntity> todaysHistoryList = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,94 +48,247 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        setSupportActionBar(binding.toolbar);
-        viewModel = new ViewModelProvider(this).get(MedicineViewModel.class);
+        // --- FIX: Access Toolbar via the include ID ---
+        setSupportActionBar(binding.toolbarLayout.customToolbar);
 
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+        }
+
+        // Set the App Title manually on the custom TextView
+        binding.toolbarLayout.tvPageTitle.setText("MediMate");
+        // ----------------------------------------------
+
+        viewModel = new ViewModelProvider(this).get(MedicineViewModel.class);
         selectedDate = getTodayStartTime();
 
         setupDatePicker();
         setupMedicineList();
-
-        // SOS Permanent Setup
         setupSOSButton();
+        setupCalendarButton();
         loadEmergencyContact();
-
         setupBottomNavigation();
-        loadData();
+        startDataObservation();
+
+        updateSelectedDateText(selectedDate);
     }
 
-    private void loadEmergencyContact() {
-        viewModel.getProfile().observe(this, profile -> {
-            if (profile != null && profile.getEmergencyContact() != null) {
-                emergencyNumber = profile.getEmergencyContact();
-            }
-        });
+    private void updateSelectedDateText(long dateInMillis) {
+        SimpleDateFormat sdf = new SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault());
+        binding.tvSelectedDateDisplay.setText(sdf.format(dateInMillis));
     }
 
-    private void setupSOSButton() {
-        binding.fabSOS.setOnClickListener(v -> {
-            if (emergencyNumber == null || emergencyNumber.isEmpty()) {
-                Toast.makeText(this, "Set emergency contact in Profile first", Toast.LENGTH_SHORT).show();
-            } else {
-                makeCall();
-            }
-        });
+    private void setupCalendarButton() {
+        binding.btnCalendar.setOnClickListener(v -> showDatePickerDialog());
     }
 
-    private void makeCall() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CALL_PHONE}, CALL_PERMISSION_CODE);
-        } else {
-            Intent intent = new Intent(Intent.ACTION_CALL);
-            intent.setData(Uri.parse("tel:" + emergencyNumber));
-            startActivity(intent);
-        }
+    private void showDatePickerDialog() {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(selectedDate);
+
+        new android.app.DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
+            Calendar newDate = Calendar.getInstance();
+            newDate.set(year, month, dayOfMonth, 0, 0, 0);
+            newDate.set(Calendar.MILLISECOND, 0);
+            onDateSelected(newDate.getTimeInMillis());
+        }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    // --- IMPLEMENTING INTERFACE METHODS ---
+    @Override
+    public void onEdit(MedicineEntity medicine) {
+        Intent intent = new Intent(MainActivity.this, AddMedicineActivity.class);
+        intent.putExtra("MEDICINE_ID", medicine.getId());
+        startActivity(intent);
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == CALL_PERMISSION_CODE && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            makeCall();
-        }
+    public void onDelete(MedicineEntity medicine) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Medicine")
+                .setMessage("Are you sure you want to delete " + medicine.getName() + "?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    viewModel.delete(medicine);
+                    Toast.makeText(this, "Medicine deleted", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    private void setupDatePicker() {
-        List<Calendar> dates = generateDateList();
-        datePickerAdapter = new DatePickerAdapter(dates, selectedDate, this::onDateSelected);
-        binding.rvDatePicker.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        binding.rvDatePicker.setAdapter(datePickerAdapter);
+    @Override
+    public void onTaken(int medicineId) {
+        if (isProcessingAction) return;
+        isProcessingAction = true;
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            MedicineEntity medicine = viewModel.getRepository().getMedicineByIdSync(medicineId);
+            if (medicine != null) {
+                if (medicine.getCurrentStock() > 0) {
+                    int dosageAmount = 1;
+                    try {
+                        String doseStr = medicine.getDosage().replaceAll("[^0-9]", "");
+                        if (!doseStr.isEmpty()) dosageAmount = Integer.parseInt(doseStr);
+                    } catch (Exception e) { dosageAmount = 1; }
+
+                    int newStock = medicine.getCurrentStock() - dosageAmount;
+                    if (newStock < 0) newStock = 0;
+
+                    medicine.setCurrentStock(newStock);
+                    viewModel.update(medicine);
+
+                    HistoryEntity history = new HistoryEntity();
+                    history.setMedId(medicineId);
+                    history.setTakenTime(System.currentTimeMillis());
+                    history.setStatus("Taken");
+                    viewModel.insertHistory(history);
+
+                    final int stockLeft = newStock;
+                    runOnUiThread(() -> Toast.makeText(this, "Taken. Stock: " + stockLeft, Toast.LENGTH_SHORT).show());
+                } else {
+                    runOnUiThread(() -> Toast.makeText(this, "Stock is empty!", Toast.LENGTH_SHORT).show());
+                }
+            }
+            binding.getRoot().postDelayed(() -> isProcessingAction = false, 500);
+        });
+    }
+
+    @Override
+    public void onSkipped(int medicineId) {
+        if (isProcessingAction) return;
+        isProcessingAction = true;
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            HistoryEntity history = new HistoryEntity();
+            history.setMedId(medicineId);
+            history.setTakenTime(System.currentTimeMillis());
+            history.setStatus("Skipped");
+            viewModel.insertHistory(history);
+
+            runOnUiThread(() -> Toast.makeText(this, "Skipped", Toast.LENGTH_SHORT).show());
+            binding.getRoot().postDelayed(() -> isProcessingAction = false, 500);
+        });
+    }
+
+    // --- DATA & UI LOGIC ---
+    private void startDataObservation() {
+        viewModel.getAllMedicines().observe(this, medicines -> {
+            allMedicinesList = medicines != null ? medicines : new ArrayList<>();
+            mergeDataAndUpdateUI();
+        });
+
+        viewModel.getHistoryForSelectedDate().observe(this, history -> {
+            todaysHistoryList = history != null ? history : new ArrayList<>();
+            mergeDataAndUpdateUI();
+        });
+    }
+
+    private void mergeDataAndUpdateUI() {
+        if (allMedicinesList.isEmpty()) {
+            binding.emptyState.setVisibility(View.VISIBLE);
+            binding.rvMedicines.setVisibility(View.GONE);
+            updateAdherence(0, 0, 0);
+            return;
+        }
+
+        binding.emptyState.setVisibility(View.GONE);
+        binding.rvMedicines.setVisibility(View.VISIBLE);
+
+        List<MedicineEntity> displayList = new ArrayList<>();
+        int takenCount = 0;
+        int skippedCount = 0;
+        int totalCount = 0;
+
+        for (MedicineEntity med : allMedicinesList) {
+            if (isCreatedAfterSelectedDate(med.getCreatedAt(), selectedDate)) continue;
+
+            boolean isDone = false;
+            for (HistoryEntity history : todaysHistoryList) {
+                if (history.getMedId() == med.getId()) {
+                    if ("Taken".equals(history.getStatus())) {
+                        isDone = true;
+                        takenCount++;
+                    } else if ("Skipped".equals(history.getStatus())) {
+                        isDone = true;
+                        skippedCount++;
+                    }
+                    if (isDone) break;
+                }
+            }
+
+            med.setTaken(isDone);
+            displayList.add(med);
+            totalCount++;
+        }
+
+        medicineAdapter.setMedicines(displayList);
+        updateAdherence(takenCount, skippedCount, totalCount);
+    }
+
+    private boolean isCreatedAfterSelectedDate(long createdTime, long selectedTime) {
+        Calendar created = Calendar.getInstance();
+        created.setTimeInMillis(createdTime);
+        created.set(Calendar.HOUR_OF_DAY, 0);
+        created.set(Calendar.MINUTE, 0);
+        created.set(Calendar.SECOND, 0);
+        created.set(Calendar.MILLISECOND, 0);
+        return created.getTimeInMillis() > selectedTime;
     }
 
     private void setupMedicineList() {
-        medicineAdapter = new MedicineAdapter(this, this::onMedicineTaken, this::onMedicineSkipped);
+        medicineAdapter = new MedicineAdapter(this, this);
         binding.rvMedicines.setLayoutManager(new LinearLayoutManager(this));
         binding.rvMedicines.setAdapter(medicineAdapter);
+        medicineAdapter.updateSelectedDate(selectedDate);
     }
 
     private void setupBottomNavigation() {
+        binding.bottomNavigation.setSelectedItemId(R.id.nav_home);
         binding.bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) return true;
-            else if (itemId == R.id.nav_pharmacy) startActivity(new Intent(this, PharmacyMapActivity.class));
-            else if (itemId == R.id.nav_add_medicine) startActivity(new Intent(this, AddMedicineActivity.class));
-            else if (itemId == R.id.nav_prescriptions) startActivity(new Intent(this, PrescriptionVaultActivity.class));
-            else if (itemId == R.id.nav_profile) startActivity(new Intent(this, ProfileActivity.class));
-            return true;
+
+            Intent intent = null;
+            if (itemId == R.id.nav_pharmacy) intent = new Intent(this, PharmacyMapActivity.class);
+            else if (itemId == R.id.nav_add_medicine) intent = new Intent(this, AddMedicineActivity.class);
+            else if (itemId == R.id.nav_prescriptions) intent = new Intent(this, PrescriptionVaultActivity.class);
+            else if (itemId == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
+
+            if (intent != null) {
+                startActivity(intent);
+                overridePendingTransition(0, 0);
+                finish();
+                return true;
+            }
+            return false;
         });
     }
 
-    private void loadData() {
-        viewModel.getAllMedicines().observe(this, medicines -> {
-            if (medicines != null && !medicines.isEmpty()) {
-                medicineAdapter.setMedicines(medicines);
-                binding.emptyState.setVisibility(View.GONE);
-                binding.rvMedicines.setVisibility(View.VISIBLE);
+    private void updateAdherence(int taken, int skipped, int total) {
+        int totalCompleted = taken + skipped;
+        binding.tvAdherenceDetails.setText(totalCompleted + " of " + total + " completed");
+
+        if (total == 0) {
+            binding.progressAdherence.setProgress(0);
+            binding.progressMissed.setProgress(0);
+            binding.tvAdherencePercent.setText("0%");
+            binding.tvMissedLabel.setVisibility(View.GONE);
+        } else {
+            int takenPercent = (int) (((float) taken / total) * 100);
+            int totalActionPercent = (int) (((float) (taken + skipped) / total) * 100);
+
+            binding.progressAdherence.setProgress(takenPercent);
+            binding.progressMissed.setProgress(totalActionPercent);
+
+            binding.tvAdherencePercent.setText(takenPercent + "%");
+
+            if (skipped > 0) {
+                int missedPercent = totalActionPercent - takenPercent;
+                binding.tvMissedLabel.setText(missedPercent + "% Missed");
+                binding.tvMissedLabel.setVisibility(View.VISIBLE);
             } else {
-                binding.emptyState.setVisibility(View.VISIBLE);
-                binding.rvMedicines.setVisibility(View.GONE);
+                binding.tvMissedLabel.setVisibility(View.GONE);
             }
-        });
+        }
     }
 
     private long getTodayStartTime() {
@@ -139,25 +300,22 @@ public class MainActivity extends AppCompatActivity {
         return calendar.getTimeInMillis();
     }
 
+    private void setupDatePicker() {
+        List<Calendar> dates = generateDateList();
+        datePickerAdapter = new DatePickerAdapter(dates, selectedDate, this::onDateSelected);
+        binding.rvDatePicker.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        binding.rvDatePicker.setAdapter(datePickerAdapter);
+    }
+
     private void onDateSelected(long dateInMillis) {
+        if (selectedDate == dateInMillis) return;
         selectedDate = dateInMillis;
-    }
+        datePickerAdapter.updateSelectedDate(dateInMillis);
 
-    private void onMedicineTaken(int medicineId) {
-        viewModel.decrementStock(medicineId);
-        HistoryEntity history = new HistoryEntity();
-        history.setMedId(medicineId);
-        history.setTakenTime(System.currentTimeMillis());
-        history.setStatus("Taken");
-        viewModel.insertHistory(history);
-    }
+        viewModel.setSelectedDate(dateInMillis);
+        medicineAdapter.updateSelectedDate(dateInMillis);
 
-    private void onMedicineSkipped(int medicineId) {
-        HistoryEntity history = new HistoryEntity();
-        history.setMedId(medicineId);
-        history.setTakenTime(System.currentTimeMillis());
-        history.setStatus("Skipped");
-        viewModel.insertHistory(history);
+        updateSelectedDateText(dateInMillis);
     }
 
     private List<Calendar> generateDateList() {
@@ -172,9 +330,103 @@ public class MainActivity extends AppCompatActivity {
         return dates;
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        binding.bottomNavigation.setSelectedItemId(R.id.nav_home);
+    private void loadEmergencyContact() {
+        viewModel.getProfile().observe(this, profile -> {
+            if (profile != null) emergencyNumber = profile.getEmergencyContact();
+        });
+    }
+
+    private void setupSOSButton() {
+        binding.fabSOS.setOnClickListener(v -> {
+            if (emergencyNumber == null || emergencyNumber.isEmpty()) Toast.makeText(this, "Set emergency contact first", Toast.LENGTH_SHORT).show();
+            else makeCall();
+        });
+
+        // ENABLE SMART DRAGGING
+        makeViewDraggableWithSnap(binding.fabSOS);
+    }
+
+    private void makeCall() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED)
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CALL_PHONE}, CALL_PERMISSION_CODE);
+        else startActivity(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + emergencyNumber)));
+    }
+
+    // --- SMART SNAP & DRAG LOGIC ---
+    private void makeViewDraggableWithSnap(View view) {
+        view.setOnTouchListener(new View.OnTouchListener() {
+            float dX, dY;
+            float startX, startY;
+            long startTime;
+            static final int CLICK_DURATION = 200;
+            static final int CLICK_DISTANCE = 10;
+            final int MARGIN = 50;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        dX = v.getX() - event.getRawX();
+                        dY = v.getY() - event.getRawY();
+                        startX = event.getRawX();
+                        startY = event.getRawY();
+                        startTime = System.currentTimeMillis();
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        v.animate()
+                                .x(event.getRawX() + dX)
+                                .y(event.getRawY() + dY)
+                                .setDuration(0)
+                                .start();
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                        long duration = System.currentTimeMillis() - startTime;
+                        float endX = event.getRawX();
+                        float endY = event.getRawY();
+                        double distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+
+                        if (duration < CLICK_DURATION && distance < CLICK_DISTANCE) {
+                            v.performClick();
+                            return true;
+                        }
+
+                        // Snap Logic
+                        View parent = (View) v.getParent();
+                        int parentWidth = parent.getWidth();
+
+                        int bottomNavTop = binding.bottomNavigation.getTop();
+                        if (bottomNavTop == 0) bottomNavTop = parent.getHeight();
+                        int usableHeight = bottomNavTop;
+
+                        float centerX = v.getX() + (v.getWidth() / 2f);
+                        float centerY = v.getY() + (v.getHeight() / 2f);
+
+                        float targetX = (centerX < parentWidth / 2f) ? MARGIN : parentWidth - v.getWidth() - MARGIN;
+
+                        float oneThird = usableHeight / 3f;
+                        float targetY;
+
+                        if (centerY < oneThird) {
+                            targetY = MARGIN + 150; // Buffer for toolbar
+                        } else if (centerY > (oneThird * 2)) {
+                            targetY = usableHeight - v.getHeight() - MARGIN;
+                        } else {
+                            targetY = (usableHeight / 2f) - (v.getHeight() / 2f);
+                        }
+
+                        v.animate()
+                                .x(targetX)
+                                .y(targetY)
+                                .setDuration(300)
+                                .start();
+                        return true;
+
+                    default:
+                        return false;
+                }
+            }
+        });
     }
 }

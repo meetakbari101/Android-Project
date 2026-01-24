@@ -1,48 +1,54 @@
 package com.example.medimate.ui.activities;
 
-import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.Window;
+import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.motion.widget.MotionLayout;
 import com.example.medimate.databinding.ActivitySplashBinding;
 
 public class SplashActivity extends AppCompatActivity {
 
-    private static final int SPLASH_DURATION = 2000;
     private ActivitySplashBinding binding;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 1. Full Screen Immersive Mode
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN);
+
         binding = ActivitySplashBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Fade in animation
-        binding.ivLogo.setAlpha(0f);
-        binding.tvAppName.setAlpha(0f);
+        // 2. Add Listener to MotionLayout
+        // The animation starts automatically because of autoTransition="animateToEnd" in XML
+        binding.motionLayout.setTransitionListener(new MotionLayout.TransitionListener() {
+            @Override
+            public void onTransitionCompleted(MotionLayout motionLayout, int currentId) {
+                // When animation finishes (approx 2.5 seconds), go to Main
+                // We add a tiny delay so the user sees the final nice state
+                binding.motionLayout.postDelayed(() -> navigateToMain(), 500);
+            }
 
-        ObjectAnimator logoFadeIn = ObjectAnimator.ofFloat(binding.ivLogo,
-                View.ALPHA, 0f, 1f);
-        logoFadeIn.setDuration(1000);
-        logoFadeIn.setInterpolator(new AccelerateDecelerateInterpolator());
-        logoFadeIn.start();
+            @Override
+            public void onTransitionChange(MotionLayout motionLayout, int startId, int endId, float progress) { }
 
-        ObjectAnimator textFadeIn = ObjectAnimator.ofFloat(binding.tvAppName,
-                View.ALPHA, 0f, 1f);
-        textFadeIn.setDuration(1000);
-        textFadeIn.setStartDelay(500);
-        textFadeIn.setInterpolator(new AccelerateDecelerateInterpolator());
-        textFadeIn.start();
+            @Override
+            public void onTransitionStarted(MotionLayout motionLayout, int startId, int endId) { }
 
-        // Navigate to MainActivity after delay
-        new Handler().postDelayed(() -> {
-            Intent intent = new Intent(SplashActivity.this, MainActivity.class);
-            startActivity(intent);
-            finish();
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        }, SPLASH_DURATION);
+            @Override
+            public void onTransitionTrigger(MotionLayout motionLayout, int triggerId, boolean positive, float progress) { }
+        });
+    }
+
+    private void navigateToMain() {
+        Intent intent = new Intent(SplashActivity.this, MainActivity.class);
+        startActivity(intent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 }

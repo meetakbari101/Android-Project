@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -30,10 +32,18 @@ public class ProfileActivity extends AppCompatActivity {
         binding = ActivityProfileBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        setSupportActionBar(binding.toolbar);
+        // --- FIXED TOOLBAR SETUP ---
+        // Changed binding.toolbar to binding.toolbarLayout.customToolbar
+        setSupportActionBar(binding.toolbarLayout.customToolbar);
+
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Profile");
+            getSupportActionBar().setDisplayShowTitleEnabled(false); // Hide default title
+            getSupportActionBar().setDisplayHomeAsUpEnabled(false);  // Hide back button
         }
+
+        // Set Custom Title
+        binding.toolbarLayout.tvPageTitle.setText("Profile");
+        // ---------------------------
 
         viewModel = new ViewModelProvider(this).get(MedicineViewModel.class);
 
@@ -63,6 +73,9 @@ public class ProfileActivity extends AppCompatActivity {
                 makeCall(currentProfile.getEmergencyContact());
             }
         });
+
+        // ENABLE DRAGGING WITH SNAP
+        makeViewDraggableWithSnap(binding.fabSOS);
     }
 
     private void makeCall(String number) {
@@ -75,24 +88,27 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
+    // --- SMOOTH NAVIGATION ---
     private void setupBottomNavigation() {
         binding.bottomNavigation.setSelectedItemId(R.id.nav_profile);
+
         binding.bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
-            if (itemId == R.id.nav_home) {
-                startActivity(new Intent(this, MainActivity.class));
-                return true;
-            } else if (itemId == R.id.nav_pharmacy) {
-                startActivity(new Intent(this, PharmacyMapActivity.class));
-                return true;
-            } else if (itemId == R.id.nav_add_medicine) {
-                startActivity(new Intent(this, AddMedicineActivity.class));
-                return true;
-            } else if (itemId == R.id.nav_prescriptions) {
-                startActivity(new Intent(this, PrescriptionVaultActivity.class));
+            if (itemId == R.id.nav_profile) return true;
+
+            Intent intent = null;
+            if (itemId == R.id.nav_home) intent = new Intent(this, MainActivity.class);
+            else if (itemId == R.id.nav_pharmacy) intent = new Intent(this, PharmacyMapActivity.class);
+            else if (itemId == R.id.nav_add_medicine) intent = new Intent(this, AddMedicineActivity.class);
+            else if (itemId == R.id.nav_prescriptions) intent = new Intent(this, PrescriptionVaultActivity.class);
+
+            if (intent != null) {
+                startActivity(intent);
+                overridePendingTransition(0, 0);
+                finish();
                 return true;
             }
-            return true;
+            return false;
         });
     }
 
@@ -102,7 +118,7 @@ public class ProfileActivity extends AppCompatActivity {
                 currentProfile = profile;
                 binding.etUserName.setText(profile.getUserName());
                 binding.spinnerBloodGroup.setText(profile.getBloodGroup(), false);
-                binding.etAllergies.setText(profile.getAllergies()); // Fixed error here
+                binding.etAllergies.setText(profile.getAllergies());
                 binding.etEmergencyContact.setText(profile.getEmergencyContact());
                 binding.etEmergencyContactName.setText(profile.getEmergencyContactName());
                 binding.etAge.setText(String.valueOf(profile.getAge()));
@@ -162,5 +178,74 @@ public class ProfileActivity extends AppCompatActivity {
         if (requestCode == CALL_PERMISSION_CODE && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             if (currentProfile != null) makeCall(currentProfile.getEmergencyContact());
         }
+    }
+
+    // --- SMART SNAP DRAGGABLE LOGIC ---
+    private void makeViewDraggableWithSnap(View view) {
+        view.setOnTouchListener(new View.OnTouchListener() {
+            float dX, dY;
+            float startX, startY;
+            long startTime;
+            static final int CLICK_DURATION = 200;
+            static final int CLICK_DISTANCE = 10;
+            final int MARGIN = 50;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        dX = v.getX() - event.getRawX();
+                        dY = v.getY() - event.getRawY();
+                        startX = event.getRawX();
+                        startY = event.getRawY();
+                        startTime = System.currentTimeMillis();
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        v.animate()
+                                .x(event.getRawX() + dX)
+                                .y(event.getRawY() + dY)
+                                .setDuration(0)
+                                .start();
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                        long duration = System.currentTimeMillis() - startTime;
+                        float endX = event.getRawX();
+                        float endY = event.getRawY();
+                        double distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+
+                        if (duration < CLICK_DURATION && distance < CLICK_DISTANCE) {
+                            v.performClick();
+                            return true;
+                        }
+
+                        View parent = (View) v.getParent();
+                        int parentWidth = parent.getWidth();
+                        int bottomNavTop = binding.bottomNavigation.getTop();
+                        if (bottomNavTop == 0) bottomNavTop = parent.getHeight();
+                        int usableHeight = bottomNavTop;
+
+                        float centerX = v.getX() + (v.getWidth() / 2f);
+                        float centerY = v.getY() + (v.getHeight() / 2f);
+                        float targetX = (centerX < parentWidth / 2f) ? MARGIN : parentWidth - v.getWidth() - MARGIN;
+                        float oneThird = usableHeight / 3f;
+                        float targetY;
+
+                        if (centerY < oneThird) {
+                            targetY = MARGIN + 150;
+                        } else if (centerY > (oneThird * 2)) {
+                            targetY = usableHeight - v.getHeight() - MARGIN;
+                        } else {
+                            targetY = (usableHeight / 2f) - (v.getHeight() / 2f);
+                        }
+
+                        v.animate().x(targetX).y(targetY).setDuration(300).start();
+                        return true;
+
+                    default: return false;
+                }
+            }
+        });
     }
 }

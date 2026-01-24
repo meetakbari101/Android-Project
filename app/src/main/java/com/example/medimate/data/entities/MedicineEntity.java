@@ -1,9 +1,14 @@
 package com.example.medimate.data.entities;
 
 import androidx.room.Entity;
+import androidx.room.Ignore; // Import this
 import androidx.room.PrimaryKey;
 import androidx.room.TypeConverters;
 import com.example.medimate.data.converters.StringListConverter;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity(tableName = "medicines")
@@ -15,16 +20,24 @@ public class MedicineEntity {
 
     private String name;
     private String dosage;
-    private String unit; // mg, ml, etc.
-    private String category; // Tablet, Syrup, Injection, Capsule
-    private String frequency; // Daily, Twice Daily, etc.
-    private String timeSlots; // JSON string: ["08:00", "14:00", "20:00"]
+    private String unit;
+    private String category;
+    private String frequency;
+    private String timeSlots;
     private int currentStock;
     private int lowStockThreshold;
-    private String notes; // e.g., "Take after food"
+    private String notes;
     private boolean isActive;
     private long createdAt;
     private int mainAlarmLeadTime;
+
+    // --- NEW FIELD FOR UI ONLY ---
+    @Ignore
+    private boolean isTaken = false;
+
+    public boolean isTaken() { return isTaken; }
+    public void setTaken(boolean taken) { isTaken = taken; }
+    // -----------------------------
 
     public MedicineEntity() {
         this.isActive = true;
@@ -32,121 +45,55 @@ public class MedicineEntity {
     }
 
     // Getters and Setters
-    public int getId() {
-        return id;
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
-    public String getName() {
-        return name;
-    }
+    public String getDosage() { return dosage; }
+    public void setDosage(String dosage) { this.dosage = dosage; }
 
-    public void setName(String name) {
-        this.name = name;
-    }
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
 
-    public String getDosage() {
-        return dosage;
-    }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
 
-    public void setDosage(String dosage) {
-        this.dosage = dosage;
-    }
+    public String getFrequency() { return frequency; }
+    public void setFrequency(String frequency) { this.frequency = frequency; }
 
-    public String getUnit() {
-        return unit;
-    }
+    public String getTimeSlots() { return timeSlots; }
+    public void setTimeSlots(String timeSlots) { this.timeSlots = timeSlots; }
 
-    public void setUnit(String unit) {
-        this.unit = unit;
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
-    public String getFrequency() {
-        return frequency;
-    }
-
-    public void setFrequency(String frequency) {
-        this.frequency = frequency;
-    }
-
-    public String getTimeSlots() {
-        return timeSlots;
-    }
-
-    public void setTimeSlots(String timeSlots) {
-        this.timeSlots = timeSlots;
-    }
-
-    public int getCurrentStock() {
-        return currentStock;
-    }
-
+    public int getCurrentStock() { return currentStock; }
     public void setCurrentStock(int currentStock) {
-        this.currentStock = currentStock;
+        this.currentStock = Math.max(currentStock, 0);
     }
 
-    public int getLowStockThreshold() {
-        return lowStockThreshold;
-    }
+    public int getLowStockThreshold() { return lowStockThreshold; }
+    public void setLowStockThreshold(int lowStockThreshold) { this.lowStockThreshold = lowStockThreshold; }
 
-    public void setLowStockThreshold(int lowStockThreshold) {
-        this.lowStockThreshold = lowStockThreshold;
-    }
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
 
-    public String getNotes() {
-        return notes;
-    }
+    public boolean isActive() { return isActive; }
+    public void setActive(boolean active) { isActive = active; }
 
-    public void setNotes(String notes) {
-        this.notes = notes;
-    }
-
-    public boolean isActive() {
-        return isActive;
-    }
-
-    public void setActive(boolean active) {
-        isActive = active;
-    }
-
-    public long getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(long createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    // Helper method to parse time slots
-    public List<String> getTimeSlotsAsList() {
-        if (timeSlots == null || timeSlots.isEmpty()) {
-            return new java.util.ArrayList<>();
-        }
-        try {
-            com.google.gson.Gson gson = new com.google.gson.Gson();
-            java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<List<String>>(){}.getType();
-            return gson.fromJson(timeSlots, type);
-        } catch (Exception e) {
-            return new java.util.ArrayList<>();
-        }
-    }
+    public long getCreatedAt() { return createdAt; }
+    public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
 
     public int getMainAlarmLeadTime() { return mainAlarmLeadTime; }
     public void setMainAlarmLeadTime(int mainAlarmLeadTime) { this.mainAlarmLeadTime = mainAlarmLeadTime; }
 
+    public List<String> getTimeSlotsAsList() {
+        if (timeSlots == null || timeSlots.isEmpty()) return new ArrayList<>();
+        try {
+            return new Gson().fromJson(timeSlots, new TypeToken<List<String>>(){}.getType());
+        } catch (Exception e) { return new ArrayList<>(); }
+    }
+
     public void setTimeSlotsFromList(List<String> times) {
-        com.google.gson.Gson gson = new com.google.gson.Gson();
-        this.timeSlots = gson.toJson(times);
+        this.timeSlots = new Gson().toJson(times);
     }
 }

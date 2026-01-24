@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton; // Import ImageButton
 import android.widget.ImageView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -21,10 +22,16 @@ public class PrescriptionAdapter extends RecyclerView.Adapter<PrescriptionAdapte
 
     private final List<File> prescriptions;
     private final Context context;
+    private final OnPrescriptionActionListener actionListener;
 
-    public PrescriptionAdapter(List<File> prescriptions, Context context) {
+    public interface OnPrescriptionActionListener {
+        void onDelete(File file);
+    }
+
+    public PrescriptionAdapter(List<File> prescriptions, Context context, OnPrescriptionActionListener actionListener) {
         this.prescriptions = prescriptions;
         this.context = context;
+        this.actionListener = actionListener;
     }
 
     @NonNull
@@ -39,20 +46,20 @@ public class PrescriptionAdapter extends RecyclerView.Adapter<PrescriptionAdapte
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         File file = prescriptions.get(position);
 
-        // Load thumbnail safely
+        // 1. Load Image
         BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 4; // Downsample to save memory and prevent crashes
+        options.inSampleSize = 4;
         Bitmap bitmap = BitmapFactory.decodeFile(file.getAbsolutePath(), options);
 
         if (bitmap != null) {
             holder.ivPrescription.setImageBitmap(bitmap);
         } else {
-            holder.ivPrescription.setImageResource(R.drawable.ic_prescription); // Fallback icon
+            holder.ivPrescription.setImageResource(R.drawable.ic_prescription);
         }
 
+        // 2. View Image Logic (Clicking the photo itself)
         holder.itemView.setOnClickListener(v -> {
             try {
-                // Open image using FileProvider
                 Uri uri = FileProvider.getUriForFile(context,
                         context.getPackageName() + ".fileprovider", file);
 
@@ -66,6 +73,14 @@ public class PrescriptionAdapter extends RecyclerView.Adapter<PrescriptionAdapte
                 Toast.makeText(context, "Cannot open this image", Toast.LENGTH_SHORT).show();
             }
         });
+
+        // 3. DELETE BUTTON LOGIC (This is the new part)
+        // We set the listener on the specific button, not the whole item
+        holder.btnDelete.setOnClickListener(v -> {
+            if (actionListener != null) {
+                actionListener.onDelete(file);
+            }
+        });
     }
 
     @Override
@@ -75,10 +90,12 @@ public class PrescriptionAdapter extends RecyclerView.Adapter<PrescriptionAdapte
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView ivPrescription;
+        ImageButton btnDelete; // Define the delete button
 
         ViewHolder(View itemView) {
             super(itemView);
             ivPrescription = itemView.findViewById(R.id.ivPrescription);
+            btnDelete = itemView.findViewById(R.id.btnDelete); // Find the button ID
         }
     }
 }

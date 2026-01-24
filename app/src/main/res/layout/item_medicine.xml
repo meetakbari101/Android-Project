@@ -14,7 +14,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Top Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,7 +25,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:contentDescription="Medicine Icon"
-                android:tint="?attr/colorPrimary"
+                app:tint="?attr/colorPrimary"
                 android:src="@drawable/ic_pill" />
 
             <LinearLayout
@@ -59,10 +58,30 @@
                 android:layout_height="wrap_content"
                 android:text="08:00 AM"
                 android:textStyle="bold"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:layout_marginEnd="8dp"/>
+
+            <ImageButton
+                android:id="@+id/btnEdit"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="4dp"
+                android:src="@android:drawable/ic_menu_edit"
+                app:tint="@color/primary"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Edit Medicine" />
+
+            <ImageButton
+                android:id="@+id/btnDelete"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@android:drawable/ic_menu_delete"
+                app:tint="#F44336"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Delete Medicine" />
+
         </LinearLayout>
 
-        <!-- Notes -->
         <TextView
             android:id="@+id/tvNotes"
             android:layout_width="match_parent"
@@ -73,7 +92,6 @@
             android:visibility="gone"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- Low Stock Warning -->
         <LinearLayout
             android:id="@+id/llStockWarning"
             android:layout_width="match_parent"
@@ -87,7 +105,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_warning"
-                android:tint="@android:color/holo_red_dark"
+                app:tint="@android:color/holo_red_dark"
                 android:contentDescription="Warning" />
 
             <TextView
@@ -100,7 +118,6 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Action Buttons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

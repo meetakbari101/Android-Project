@@ -19,6 +19,9 @@ public class DatePickerAdapter extends RecyclerView.Adapter<DatePickerAdapter.Vi
     private long selectedDate;
     private final OnDateSelectedListener listener;
 
+    public void updateSelectedDate(long dateInMillis) {
+    }
+
     public interface OnDateSelectedListener {
         void onDateSelected(long dateInMillis);
     }

@@ -2,6 +2,7 @@ package com.example.medimate.data.entities;
 
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
@@ -24,9 +25,12 @@ public class HistoryEntity {
     private String reason; // Optional reason for skipping
     private long scheduledTime; // Original scheduled time
 
+    // Room will use this constructor
     public HistoryEntity() {
     }
 
+    // We tell Room to ignore this constructor (it is only for your usage in code)
+    @Ignore
     public HistoryEntity(int medId, long takenTime, String status) {
         this.medId = medId;
         this.takenTime = takenTime;

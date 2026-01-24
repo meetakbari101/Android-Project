@@ -1,29 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.motion.widget.MotionLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/motionLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/primary"
-    android:gravity="center">
+    app:layoutDescription="@xml/splash_scene"
+    android:background="@drawable/bg_splash_gradient">
 
     <ImageView
-        android:id="@+id/ivLogo"
+        android:id="@+id/logoImage"
         android:layout_width="120dp"
         android:layout_height="120dp"
-        android:layout_centerInParent="true"
-        android:src="@drawable/ic_pill"
-        android:tint="@android:color/white"
-        android:contentDescription="App logo" />
+        android:src="@drawable/ic_brand_logo"
+        android:contentDescription="Medimate Logo"
+        android:elevation="10dp" />
 
     <TextView
         android:id="@+id/tvAppName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@id/ivLogo"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="24dp"
-        android:text="@string/app_name"
-        android:textColor="@android:color/white"
-        android:textSize="32sp"
-        android:textStyle="bold" />
+        android:text="MEDIMATE"
+        android:textColor="#FFFFFF"
+        android:textSize="42sp"
+        android:letterSpacing="0.15"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-black"
+        android:elevation="10dp" />
 
-</RelativeLayout>
+    <TextView
+        android:id="@+id/tvSlogan"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Healthcare. Redefined."
+        android:textColor="#DDFFFFFF"
+        android:textSize="16sp"
+        android:letterSpacing="0.3"
+        android:fontFamily="sans-serif-light"
+        android:textAllCaps="true"
+        android:elevation="10dp" />
+
+    <View
+        android:id="@+id/bgCircle"
+        android:layout_width="500dp"
+        android:layout_height="500dp"
+        android:background="@drawable/ic_brand_logo"
+        android:alpha="0.05"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.motion.widget.MotionLayout>

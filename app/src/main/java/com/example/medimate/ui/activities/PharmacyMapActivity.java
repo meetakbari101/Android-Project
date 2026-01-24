@@ -7,6 +7,7 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -24,9 +25,9 @@ import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.libraries.places.api.Places;
 import com.google.android.libraries.places.api.model.Place;
 import com.google.android.libraries.places.api.model.PlaceLikelihood;
@@ -55,15 +56,21 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
         binding = ActivityPharmacyMapBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        setSupportActionBar(binding.toolbar);
+        // --- FIXED TOOLBAR SETUP ---
+        // Accessing the toolbar via the include ID (toolbarLayout) -> toolbar ID (customToolbar)
+        setSupportActionBar(binding.toolbarLayout.customToolbar);
+
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Nearby Pharmacies");
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowTitleEnabled(false); // Hide default android title
+            getSupportActionBar().setDisplayHomeAsUpEnabled(false);  // No back button (Top level nav)
         }
+
+        // Set the custom title manually
+        binding.toolbarLayout.tvPageTitle.setText("Nearby Pharmacies");
+        // ---------------------------
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        // Safe Initialization of Places
         initPlaces();
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.map);
@@ -82,7 +89,7 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
         if (!Places.isInitialized()) {
             String apiKey = getString(R.string.google_maps_key);
             if (apiKey.isEmpty() || apiKey.equals("YOUR_KEY_HERE")) {
-                Toast.makeText(this, "API Key Missing or Invalid", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "API Key Missing", Toast.LENGTH_LONG).show();
                 return;
             }
             Places.initialize(getApplicationContext(), apiKey);
@@ -102,17 +109,31 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
                 }
             }
         });
+
+        // ENABLE SMART DRAGGING
+        makeViewDraggableWithSnap(binding.fabSOS);
     }
 
     private void setupBottomNavigation() {
         binding.bottomNavigation.setSelectedItemId(R.id.nav_pharmacy);
+
         binding.bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
-            if (itemId == R.id.nav_home) startActivity(new Intent(this, MainActivity.class));
-            else if (itemId == R.id.nav_add_medicine) startActivity(new Intent(this, AddMedicineActivity.class));
-            else if (itemId == R.id.nav_prescriptions) startActivity(new Intent(this, PrescriptionVaultActivity.class));
-            else if (itemId == R.id.nav_profile) startActivity(new Intent(this, ProfileActivity.class));
-            return true;
+            if (itemId == R.id.nav_pharmacy) return true;
+
+            Intent intent = null;
+            if (itemId == R.id.nav_home) intent = new Intent(this, MainActivity.class);
+            else if (itemId == R.id.nav_add_medicine) intent = new Intent(this, AddMedicineActivity.class);
+            else if (itemId == R.id.nav_prescriptions) intent = new Intent(this, PrescriptionVaultActivity.class);
+            else if (itemId == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
+
+            if (intent != null) {
+                startActivity(intent);
+                overridePendingTransition(0, 0);
+                finish();
+                return true;
+            }
+            return false;
         });
     }
 
@@ -135,7 +156,6 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
                     googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLocation, 15));
                     searchNearbyPharmacies();
                 } else {
-                    // Fallback: Request a fresh location update if last location is null
                     requestFreshLocation();
                 }
             });
@@ -157,7 +177,7 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
                         googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLocation, 15));
                         searchNearbyPharmacies();
                     } else {
-                        Toast.makeText(PharmacyMapActivity.this, "Location signal weak. Try moving near a window.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(PharmacyMapActivity.this, "Location signal weak", Toast.LENGTH_LONG).show();
                     }
                 }
             }, Looper.getMainLooper());
@@ -166,9 +186,7 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
 
     private void searchNearbyPharmacies() {
         if (currentLocation == null || placesClient == null) return;
-
         binding.tvSearching.setVisibility(View.VISIBLE);
-
         List<Place.Field> fields = Arrays.asList(Place.Field.NAME, Place.Field.LAT_LNG, Place.Field.ADDRESS, Place.Field.TYPES);
         FindCurrentPlaceRequest request = FindCurrentPlaceRequest.builder(fields).build();
 
@@ -178,7 +196,6 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
             if (isFinishing()) return;
             binding.tvSearching.setVisibility(View.GONE);
             googleMap.clear();
-
             for (PlaceLikelihood pl : response.getPlaceLikelihoods()) {
                 Place place = pl.getPlace();
                 if (place.getTypes() != null && (place.getTypes().contains(Place.Type.PHARMACY) || place.getTypes().contains(Place.Type.DRUGSTORE))) {
@@ -191,10 +208,84 @@ public class PharmacyMapActivity extends AppCompatActivity implements OnMapReady
             }
         }).addOnFailureListener(e -> {
             binding.tvSearching.setVisibility(View.GONE);
-            Toast.makeText(this, "API Error: Ensure Places API is enabled in Cloud Console.", Toast.LENGTH_SHORT).show();
         });
     }
 
-    @Override
-    public boolean onSupportNavigateUp() { finish(); return true; }
+    // --- SMART SNAP & DRAG LOGIC ---
+    private void makeViewDraggableWithSnap(View view) {
+        view.setOnTouchListener(new View.OnTouchListener() {
+            float dX, dY;
+            float startX, startY;
+            long startTime;
+            static final int CLICK_DURATION = 200;
+            static final int CLICK_DISTANCE = 10;
+            final int MARGIN = 50;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        dX = v.getX() - event.getRawX();
+                        dY = v.getY() - event.getRawY();
+                        startX = event.getRawX();
+                        startY = event.getRawY();
+                        startTime = System.currentTimeMillis();
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        v.animate()
+                                .x(event.getRawX() + dX)
+                                .y(event.getRawY() + dY)
+                                .setDuration(0)
+                                .start();
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                        long duration = System.currentTimeMillis() - startTime;
+                        float endX = event.getRawX();
+                        float endY = event.getRawY();
+                        double distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+
+                        if (duration < CLICK_DURATION && distance < CLICK_DISTANCE) {
+                            v.performClick();
+                            return true;
+                        }
+
+                        // Snap Logic
+                        View parent = (View) v.getParent();
+                        int parentWidth = parent.getWidth();
+
+                        int bottomNavTop = binding.bottomNavigation.getTop();
+                        if (bottomNavTop == 0) bottomNavTop = parent.getHeight();
+                        int usableHeight = bottomNavTop;
+
+                        float centerX = v.getX() + (v.getWidth() / 2f);
+                        float centerY = v.getY() + (v.getHeight() / 2f);
+
+                        float targetX = (centerX < parentWidth / 2f) ? MARGIN : parentWidth - v.getWidth() - MARGIN;
+
+                        float oneThird = usableHeight / 3f;
+                        float targetY;
+
+                        if (centerY < oneThird) {
+                            targetY = MARGIN + 150;
+                        } else if (centerY > (oneThird * 2)) {
+                            targetY = usableHeight - v.getHeight() - MARGIN;
+                        } else {
+                            targetY = (usableHeight / 2f) - (v.getHeight() / 2f);
+                        }
+
+                        v.animate()
+                                .x(targetX)
+                                .y(targetY)
+                                .setDuration(300)
+                                .start();
+                        return true;
+
+                    default:
+                        return false;
+                }
+            }
+        });
+    }
 }
