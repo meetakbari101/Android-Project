@@ -23,6 +23,12 @@ public class BootReceiver extends BroadcastReceiver {
                     scheduler.scheduleMedicineAlarms(medicine);
                 }
             });
+
+            // Reset daily status for new day
+            Executors.newSingleThreadExecutor().execute(() -> {
+                AppDatabase db = AppDatabase.getInstance(context);
+                db.medicineDao().resetAllDailyStatus();
+            });
         }
     }
 }

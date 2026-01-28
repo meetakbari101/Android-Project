@@ -31,6 +31,11 @@ public class MedicineEntity {
     private long createdAt;
     private int mainAlarmLeadTime;
 
+    // --- NEW FIELDS FOR ALARM SYSTEM ---
+    private int takenToday = 0; // 0 = not taken, 1 = taken
+    private int skipped = 0;    // 0 = not skipped, 1 = skipped
+    // ----------------------------------
+
     // --- NEW FIELD FOR UI ONLY ---
     @Ignore
     private boolean isTaken = false;
@@ -42,6 +47,8 @@ public class MedicineEntity {
     public MedicineEntity() {
         this.isActive = true;
         this.createdAt = System.currentTimeMillis();
+        this.takenToday = 0;
+        this.skipped = 0;
     }
 
     // Getters and Setters
@@ -85,6 +92,14 @@ public class MedicineEntity {
 
     public int getMainAlarmLeadTime() { return mainAlarmLeadTime; }
     public void setMainAlarmLeadTime(int mainAlarmLeadTime) { this.mainAlarmLeadTime = mainAlarmLeadTime; }
+
+    // --- NEW GETTERS/SETTERS FOR ALARM SYSTEM ---
+    public int getTakenToday() { return takenToday; }
+    public void setTakenToday(int takenToday) { this.takenToday = takenToday; }
+
+    public int getSkipped() { return skipped; }  // CHANGED FROM isSkipped() TO getSkipped()
+    public void setSkipped(int skipped) { this.skipped = skipped; }
+    // ------------------------------------------
 
     public List<String> getTimeSlotsAsList() {
         if (timeSlots == null || timeSlots.isEmpty()) return new ArrayList<>();

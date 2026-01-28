@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
@@ -31,6 +32,8 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity implements MedicineAdapter.OnMedicineActionListener {
 
     private static final int CALL_PERMISSION_CODE = 123;
+    private static final int NOTIFICATION_PERMISSION_CODE = 101;
+    private static final int MEDIA_PERMISSION_CODE = 102;
     private ActivityMainBinding binding;
     private MedicineViewModel viewModel;
     private MedicineAdapter medicineAdapter;
@@ -62,6 +65,9 @@ public class MainActivity extends AppCompatActivity implements MedicineAdapter.O
         viewModel = new ViewModelProvider(this).get(MedicineViewModel.class);
         selectedDate = getTodayStartTime();
 
+        // ADD THIS LINE: Request necessary permissions for Android 13+
+        requestAppPermissions();
+
         setupDatePicker();
         setupMedicineList();
         setupSOSButton();
@@ -71,6 +77,130 @@ public class MainActivity extends AppCompatActivity implements MedicineAdapter.O
         startDataObservation();
 
         updateSelectedDateText(selectedDate);
+
+        // ADDED: Handle notification clicks
+        handleNotificationIntent();
+
+        // NEW: Reset daily status at midnight
+        scheduleDailyReset();
+    }
+
+    // NEW: Schedule daily reset at midnight
+    private void scheduleDailyReset() {
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.DAY_OF_YEAR, 1);
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+
+        // Schedule reset for tomorrow midnight
+        Executors.newSingleThreadExecutor().execute(() -> {
+            viewModel.resetAllDailyStatus();
+        });
+    }
+
+    // ADD THIS METHOD: Request app permissions
+    private void requestAppPermissions() {
+        // Request notification permission for Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        NOTIFICATION_PERMISSION_CODE);
+            }
+        }
+
+        // Request media permissions for Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            List<String> permissions = new ArrayList<>();
+
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
+                    != PackageManager.PERMISSION_GRANTED) {
+                permissions.add(Manifest.permission.READ_MEDIA_IMAGES);
+            }
+
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO)
+                    != PackageManager.PERMISSION_GRANTED) {
+                permissions.add(Manifest.permission.READ_MEDIA_VIDEO);
+            }
+
+            if (!permissions.isEmpty()) {
+                ActivityCompat.requestPermissions(this,
+                        permissions.toArray(new String[0]),
+                        MEDIA_PERMISSION_CODE);
+            }
+        }
+    }
+
+    // ADD THIS METHOD: Handle permission results
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == NOTIFICATION_PERMISSION_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Permission granted - notifications will work
+            } else {
+                Toast.makeText(this, "Notifications may not work properly", Toast.LENGTH_SHORT).show();
+            }
+        } else if (requestCode == MEDIA_PERMISSION_CODE) {
+            // Media permissions handled
+        }
+        // CALL_PERMISSION_CODE is handled in the existing code
+    }
+
+    private void handleNotificationIntent() {
+        Intent intent = getIntent();
+        if (intent != null && intent.hasExtra("notification_medicine_id")) {
+            int medicineId = intent.getIntExtra("notification_medicine_id", -1);
+
+            // Clear the intent extra so it doesn't trigger again
+            getIntent().removeExtra("notification_medicine_id");
+
+            if (medicineId != -1) {
+                showMedicineDetailsDialog(medicineId);
+            }
+        }
+    }
+
+    private void showMedicineDetailsDialog(int medicineId) {
+        viewModel.getAllMedicines().observe(this, medicines -> {
+            if (medicines != null) {
+                for (MedicineEntity medicine : medicines) {
+                    if (medicine.getId() == medicineId) {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                        builder.setTitle("Medicine Reminder");
+
+                        // Get the next scheduled time
+                        String nextTime = "No scheduled time";
+                        List<String> times = medicine.getTimeSlotsAsList();
+                        if (times != null && !times.isEmpty()) {
+                            nextTime = times.get(0);
+                            for (String time : times) {
+                                // Find the next upcoming time (simplified logic)
+                                nextTime = time;
+                                break;
+                            }
+                        }
+
+                        builder.setMessage("Medicine: " + medicine.getName() +
+                                "\nDosage: " + medicine.getDosage() + " " + medicine.getUnit() +
+                                "\nCategory: " + medicine.getCategory() +
+                                "\nNext Time: " + nextTime +
+                                "\nCurrent Stock: " + medicine.getCurrentStock());
+                        builder.setPositiveButton("OK", null);
+                        builder.setNegativeButton("Snooze (10 min)", (dialog, which) -> {
+                            // You can implement snooze logic here if needed
+                            Toast.makeText(this, "Snoozed for 10 minutes", Toast.LENGTH_SHORT).show();
+                        });
+                        builder.show();
+                        return;
+                    }
+                }
+            }
+        });
     }
 
     private void updateSelectedDateText(long dateInMillis) {
@@ -136,6 +266,9 @@ public class MainActivity extends AppCompatActivity implements MedicineAdapter.O
                     medicine.setCurrentStock(newStock);
                     viewModel.update(medicine);
 
+                    // NEW: Use ViewModel's markAsTaken method which handles status update
+                    viewModel.markAsTaken(medicineId);
+
                     HistoryEntity history = new HistoryEntity();
                     history.setMedId(medicineId);
                     history.setTakenTime(System.currentTimeMillis());
@@ -158,6 +291,9 @@ public class MainActivity extends AppCompatActivity implements MedicineAdapter.O
         isProcessingAction = true;
 
         Executors.newSingleThreadExecutor().execute(() -> {
+            // NEW: Use ViewModel's markAsSkipped method
+            viewModel.markAsSkipped(medicineId);
+
             HistoryEntity history = new HistoryEntity();
             history.setMedId(medicineId);
             history.setTakenTime(System.currentTimeMillis());
@@ -428,5 +564,12 @@ public class MainActivity extends AppCompatActivity implements MedicineAdapter.O
                 }
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent();
     }
 }

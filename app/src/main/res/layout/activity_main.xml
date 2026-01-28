@@ -37,96 +37,98 @@
                 android:layout_marginBottom="16dp"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="4dp"
-                app:cardBackgroundColor="#E0F2F1"> <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:padding="20dp"
-                android:gravity="center_vertical">
-
-                <RelativeLayout
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:layout_marginEnd="16dp">
-
-                    <ProgressBar
-                        android:id="@+id/progressBackground"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:indeterminate="false"
-                        android:max="100"
-                        android:progress="100"
-                        android:progressDrawable="@drawable/circle_background_grey" />
-
-                    <ProgressBar
-                        android:id="@+id/progressMissed"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:indeterminate="false"
-                        android:max="100"
-                        android:progress="0"
-                        android:rotation="-90"
-                        android:progressDrawable="@drawable/circle_progress_red" />
-
-                    <ProgressBar
-                        android:id="@+id/progressAdherence"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:indeterminate="false"
-                        android:max="100"
-                        android:progress="0"
-                        android:rotation="-90"
-                        android:progressDrawable="@drawable/circle_progress_green" />
-
-                    <TextView
-                        android:id="@+id/tvAdherencePercent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_centerInParent="true"
-                        android:text="0%"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/primary" />
-                </RelativeLayout>
+                app:cardBackgroundColor="#E0F2F1">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="horizontal"
+                    android:padding="20dp"
+                    android:gravity="center_vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Daily Adherence"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="#212121" />
+                    <RelativeLayout
+                        android:layout_width="100dp"
+                        android:layout_height="100dp"
+                        android:layout_marginEnd="16dp">
 
-                    <TextView
-                        android:id="@+id/tvAdherenceDetails"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="0 of 0 completed"
-                        android:textSize="14sp"
-                        android:textColor="#546E7A" />
+                        <ProgressBar
+                            android:id="@+id/progressBackground"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:indeterminate="false"
+                            android:max="100"
+                            android:progress="100"
+                            android:progressDrawable="@drawable/circle_background_grey" />
 
-                    <TextView
-                        android:id="@+id/tvMissedLabel"
-                        android:layout_width="wrap_content"
+                        <ProgressBar
+                            android:id="@+id/progressMissed"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:indeterminate="false"
+                            android:max="100"
+                            android:progress="0"
+                            android:rotation="-90"
+                            android:progressDrawable="@drawable/circle_progress_red" />
+
+                        <ProgressBar
+                            android:id="@+id/progressAdherence"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:indeterminate="false"
+                            android:max="100"
+                            android:progress="0"
+                            android:rotation="-90"
+                            android:progressDrawable="@drawable/circle_progress_green" />
+
+                        <TextView
+                            android:id="@+id/tvAdherencePercent"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerInParent="true"
+                            android:text="0%"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/primary" />
+                    </RelativeLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="0% Missed"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="#D32F2F"
-                        android:visibility="gone"/>
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Daily Adherence"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:textColor="#212121" />
+
+                        <TextView
+                            android:id="@+id/tvAdherenceDetails"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="0 of 0 completed"
+                            android:textSize="14sp"
+                            android:textColor="#546E7A" />
+
+                        <TextView
+                            android:id="@+id/tvMissedLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="0% Missed"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#D32F2F"
+                            android:visibility="gone"/>
+                    </LinearLayout>
                 </LinearLayout>
-            </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -218,8 +220,8 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        android:background="@android:color/white"
-        app:elevation="8dp"
+        android:background="#FFFFFF"
+        app:elevation="20dp"
         app:menu="@menu/bottom_navigation_menu"
         app:itemIconTint="@color/bottom_nav_color"
         app:itemTextColor="@color/bottom_nav_color"

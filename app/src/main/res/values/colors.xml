@@ -18,4 +18,13 @@
     <!-- Other colors -->
     <color name="divider">#BDBDBD</color>
     <color name="card_background">#FFFFFF</color>
+
+    <!-- NEW: Alarm Colors -->
+    <color name="alarm_background">#000000</color>
+    <color name="alarm_text">#FFFFFF</color>
+    <color name="alarm_snooze_button">#00BFA5</color>
+    <color name="alarm_skip_button">#FF5252</color>
+    <color name="alarm_taken_button">#4CAF50</color>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
 </resources>

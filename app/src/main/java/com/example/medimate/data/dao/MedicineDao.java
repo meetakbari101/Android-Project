@@ -63,4 +63,24 @@ public interface MedicineDao {
 
     @Query("UPDATE medicines SET isActive = 0 WHERE id = :medicineId")
     void deactivateMedicine(int medicineId);
+
+    // --- NEW METHODS FOR ALARM SYSTEM ---
+
+    @Query("UPDATE medicines SET takenToday = 1 WHERE id = :medicineId")
+    void markAsTaken(int medicineId);
+
+    @Query("UPDATE medicines SET skipped = 1, takenToday = 0 WHERE id = :medicineId")
+    void markAsSkipped(int medicineId);
+
+    @Query("UPDATE medicines SET takenToday = 0, skipped = 0 WHERE id = :medicineId")
+    void resetMedicineStatus(int medicineId);
+
+    @Query("SELECT takenToday FROM medicines WHERE id = :medicineId")
+    int isMedicineTakenToday(int medicineId);
+
+    @Query("SELECT skipped FROM medicines WHERE id = :medicineId")
+    int isMedicineSkipped(int medicineId);
+
+    @Query("UPDATE medicines SET takenToday = 0, skipped = 0")
+    void resetAllDailyStatus();
 }

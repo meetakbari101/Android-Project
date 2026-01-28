@@ -12,6 +12,7 @@ import com.example.medimate.data.entities.ProfileEntity;
 import com.example.medimate.data.repository.MedicineRepository;
 import java.util.Calendar;
 import java.util.List;
+import java.util.concurrent.Executors;
 
 public class MedicineViewModel extends AndroidViewModel {
 
@@ -53,12 +54,17 @@ public class MedicineViewModel extends AndroidViewModel {
     }
     // --------------------------------------------------
 
-    // Safe Insert for Activity
+    // Safe Insert for Activity (for LiveData observer pattern)
     public void insert(MedicineEntity medicine) {
         repository.insertMedicine(medicine, id -> {
             medicine.setId((int) id);
             saveSuccess.postValue(medicine);
         });
+    }
+
+    // NEW: Synchronous insert that returns ID
+    public long insertAndGetId(MedicineEntity medicine) {
+        return repository.insertMedicineSync(medicine);
     }
 
     public LiveData<MedicineEntity> getSaveSuccess() { return saveSuccess; }
@@ -82,4 +88,27 @@ public class MedicineViewModel extends AndroidViewModel {
     public void insertProfile(ProfileEntity profileEntity) { repository.insertProfile(profileEntity); }
     public void updateProfile(ProfileEntity profileEntity) { repository.updateProfile(profileEntity); }
     public LiveData<ProfileEntity> getProfile() { return profile; }
+
+    // --- NEW METHODS FOR ALARM SYSTEM ---
+
+    public void markAsTaken(int medicineId) {
+        repository.markAsTaken(medicineId);
+        repository.decrementStock(medicineId);
+    }
+
+    public void markAsSkipped(int medicineId) {
+        repository.markAsSkipped(medicineId);
+    }
+
+    public boolean isMedicineAlreadyTakenOrSkipped(int medicineId) {
+        return repository.isMedicineAlreadyTakenOrSkipped(medicineId);
+    }
+
+    public void resetMedicineStatus(int medicineId) {
+        repository.resetMedicineStatus(medicineId);
+    }
+
+    public void resetAllDailyStatus() {
+        repository.resetAllDailyStatus();
+    }
 }

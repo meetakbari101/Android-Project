@@ -2,6 +2,7 @@ package com.example.medimate.ui.adapters;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,6 +24,7 @@ import java.util.Locale;
 
 public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHolder> {
 
+    private static final String TAG = "MedicineAdapter";
     private List<MedicineEntity> medicines = new ArrayList<>();
     private final Context context;
     private final OnMedicineActionListener actionListener;
@@ -63,10 +65,16 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHo
 
         holder.tvMedicineName.setText(medicine.getName());
         holder.tvDosage.setText(medicine.getDosage() + " " + medicine.getUnit());
+
+        // Sets the specific icon based on category using the new files
         holder.ivMedicineIcon.setImageResource(getIconForCategory(medicine.getCategory()));
 
         List<String> timeSlots = medicine.getTimeSlotsAsList();
-        if (!timeSlots.isEmpty()) holder.tvTime.setText(formatTime(timeSlots.get(0)));
+        if (!timeSlots.isEmpty()) {
+            String time = timeSlots.get(0);
+            // Display the time as is (it should already have AM/PM)
+            holder.tvTime.setText(time);
+        }
 
         if (medicine.getNotes() != null && !medicine.getNotes().isEmpty()) {
             holder.tvNotes.setVisibility(View.VISIBLE);
@@ -94,9 +102,6 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHo
             holder.btnTaken.setVisibility(View.VISIBLE);
 
             if (medicine.isTaken()) {
-                // Determine color/text based on specific status not just "isTaken" boolean
-                // Since we only have isTaken flag here, we rely on MainActivity logic passing it as true
-                // for both Taken and Skipped. We can style "Done" generally.
                 holder.btnTaken.setEnabled(false);
                 holder.btnSkip.setVisibility(View.GONE);
 
@@ -155,23 +160,36 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHo
         return selected.after(today);
     }
 
+    // UPDATED: Logic to fetch the new specific icons based on category
     private int getIconForCategory(String category) {
-        if (category == null) return R.drawable.ic_pill;
-        switch (category.toLowerCase()) {
-            case "tablet": case "capsule": return R.drawable.ic_pill;
-            case "syrup": case "liquid": return R.drawable.ic_bottle;
-            case "injection": return R.drawable.ic_syringe;
-            default: return R.drawable.ic_pill;
-        }
-    }
+        if (category == null) return R.drawable.ic_type_tablet; // Default
 
-    private String formatTime(String time24) {
-        try {
-            SimpleDateFormat sdf24 = new SimpleDateFormat("HH:mm", Locale.getDefault());
-            SimpleDateFormat sdf12 = new SimpleDateFormat("hh:mm a", Locale.getDefault());
-            Date date = sdf24.parse(time24);
-            return sdf12.format(date);
-        } catch (Exception e) { return time24; }
+        String type = category.trim().toLowerCase();
+
+        switch (type) {
+            case "tablet":
+            case "pill":
+                return R.drawable.ic_type_tablet;
+
+            case "capsule":
+                return R.drawable.ic_type_capsule;
+
+            case "syrup":
+            case "bottle":
+            case "liquid":
+                return R.drawable.ic_type_syrup;
+
+            case "injection":
+            case "syringe":
+                return R.drawable.ic_type_injection;
+
+            case "drops":
+            case "drop":
+                return R.drawable.ic_type_drops;
+
+            default:
+                return R.drawable.ic_type_tablet; // Default fallback
+        }
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {

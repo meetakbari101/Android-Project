@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#121212"
+    android:gravity="center"
+    tools:context=".ui.activities.AlarmActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="32dp">
+
+        <ImageView
+            android:id="@+id/iv_alarm_medicine_icon"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:src="@drawable/ic_type_tablet"
+            android:layout_marginBottom="24dp"
+            android:contentDescription="Medicine Icon" />
+
+        <TextView
+            android:id="@+id/tv_alarm_medicine_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Medicine Name"
+            android:textColor="@android:color/white"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:id="@+id/tv_alarm_medicine_details"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Dosage details"
+            android:textColor="#BDBDBD"
+            android:textSize="20sp"
+            android:gravity="center"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/tv_alarm_medicine_notes"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Note: Take after food"
+            android:textColor="#81C784"
+            android:textSize="16sp"
+            android:visibility="gone"
+            android:gravity="center"
+            android:layout_marginBottom="32dp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="24dp">
+
+        <Button
+            android:id="@+id/btn_alarm_snooze"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="Snooze"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#FF9800"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btn_alarm_skip"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:text="Skip"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#E53935"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btn_alarm_taken"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Taken"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#43A047"
+            android:textSize="16sp" />
+
+    </LinearLayout>
+
+</LinearLayout>

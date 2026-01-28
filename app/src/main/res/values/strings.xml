@@ -33,10 +33,31 @@
     <string name="done">Done</string>
     <string name="snooze">Snooze 10min</string>
 
+    <!-- NEW: Alarm Screen Strings -->
+    <string name="alarm_snooze">Snooze</string>
+    <string name="alarm_skip">Skip</string>
+    <string name="alarm_taken">Taken</string>
+    <string name="alarm_medicine_time">Medicine Time!</string>
+    <string name="alarm_5min_reminder">Medicine Reminder - 5 Minutes</string>
+    <string name="alarm_take_action">Please take action</string>
+    <string name="alarm_snoozed">Snoozed for 10 minutes</string>
+    <string name="alarm_skipped">Medicine skipped</string>
+    <string name="alarm_taken_confirmation">Medicine marked as taken</string>
+    <string name="alarm_already_handled">Medicine already handled</string>
+
     <!-- Notifications -->
     <string name="time_to_take">Time to take %s</string>
     <string name="low_stock_alert">Low Stock Alert</string>
     <string name="medicine_low_stock">%s is running low (%d remaining)</string>
+
+    <!-- NEW: Notification Strings -->
+    <string name="notification_channel_early">Medicine Early Alarms</string>
+    <string name="notification_channel_early_desc">Channel for 5-minute early medicine reminders</string>
+    <string name="notification_channel_exact">Medicine Alarms</string>
+    <string name="notification_channel_exact_desc">Channel for exact time medicine alarms</string>
+    <string name="notification_5min_message">%1$s (%2$s %3$s) at %4$s</string>
+    <string name="notification_category">Category: %s</string>
+    <string name="notification_note">Note: %s</string>
 
     <!-- Profile -->
     <string name="user_name">Name</string>
